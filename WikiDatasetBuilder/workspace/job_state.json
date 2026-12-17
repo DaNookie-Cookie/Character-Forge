@@ -1,0 +1,22 @@
+{
+  "id": null,
+  "kind": null,
+  "status": "failed",
+  "stage": "failed",
+  "message": "This is a Fandom/Wikia domain. Automated full-wiki access requires express prior written permission under Fandom’s current Terms of Use. Confirm that permission in the UI before using API crawl; otherwise obtain an authorized dump/permission first.",
+  "done": 0,
+  "total": 0,
+  "errors": [
+    {
+      "error": "Set a descriptive Wiki API User-Agent with a real contact email or project URL in the Connect local AI section before accessing the wiki API."
+    },
+    {
+      "error": "Set a descriptive Wiki API User-Agent with a real contact email or project URL in the Connect local AI section before accessing the wiki API."
+    },
+    {
+      "error": "This is a Fandom/Wikia domain. Automated full-wiki access requires express prior written permission under Fandom’s current Terms of Use. Confirm that permission in the UI before using API crawl; otherwise obtain an authorized dump/permission first."
+    }
+  ],
+  "startedAt": null,
+  "updatedAt": "2026-12-05T14:27:53.804827+00:00"
+}

@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "wiki-dataset-builder": {
+      "command": "python3",
+      "args": [
+        "/ABSOLUTE/PATH/TO/WikiDatasetBuilder/mcp_server.py"
+      ]
+    }
+  }
+}

@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Character Forge</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>✦</text></svg>">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <div class="brand" id="brandHome" title="Character Forge">Character<span>Forge</span></div>
+      <div class="header-actions">
+        <button class="ghost" id="importBtn">Import</button>
+        <button class="ghost" id="backupBtn">Backup</button>
+        <button class="ghost" id="settingsBtn">⚙ Settings</button>
+        <button class="primary" id="createBtn">＋ Create New</button>
+      </div>
+    </header>
+
+    <main id="vaultView" class="view">
+      <section class="library-head">
+        <div>
+          <div class="eyebrow">YOUR VAULT</div>
+          <h1>Characters</h1>
+          <p>Local-first, SillyTavern-compatible character cards.</p>
+        </div>
+        <div class="library-controls">
+          <div class="search-wrap"><span>⌕</span><input id="searchInput" placeholder="Search name or tags…" /></div>
+          <select id="sortSelect"><option value="recent">Recent</option><option value="name">Name</option></select>
+          <button class="icon-btn" id="aiCreateBtn" title="AI Creation Studio">✦</button>
+        </div>
+      </section>
+      <section class="home-actions" aria-label="World creation tools">
+        <button class="primary" id="createWorldBtn">✦ Create World with AI</button>
+        <button class="ghost" id="createWorldManualBtn">＋ Create World Manually</button>
+        <button class="ghost" id="createLorebookBtn">＋ Create Lorebook</button>
+        <button class="ghost" id="importWikiDatasetBtn">⇧ Import Wiki Dataset</button>
+        <button class="ghost" id="imageStudioBtn">▧ Image Studio</button>
+        <span class="home-actions-note">Assemble existing characters and lorebooks manually, or build a new world with AI.</span>
+      </section>
+
+      <div class="stats-row">
+        <div><strong id="charCount">0</strong><span>Characters</span></div>
+        <div><strong id="loreCount">0</strong><span>Lorebooks</span></div>
+        <div class="spacer"></div>
+        <div class="storage-note">Stored only in this browser</div>
+      </div>
+
+      <section id="cardGrid" class="card-grid"></section>
+      <section id="lorebookSection" class="lorebook-section hidden">
+        <div class="lorebook-section-head"><div><div class="eyebrow">WORLDS & WORLD INFO</div><h2>Worlds & Lorebooks</h2></div><button class="ghost" id="createLorebookBottomBtn">＋ New Lorebook</button></div>
+        <div id="lorebookGrid" class="lorebook-grid"></div>
+      </section>
+      <section id="emptyState" class="empty-state hidden">
+        <div class="empty-icon">✦</div>
+        <h2>No characters found</h2>
+        <p>Create a new card or import a SillyTavern PNG/JSON card.</p>
+        <button class="primary" id="emptyCreateBtn">Create your first character</button>
+      </section>
+    </main>
+
+    <main id="editorView" class="view hidden">
+      <div class="workspace-header">
+        <button class="back-btn" id="backBtn">← Vault</button>
+        <div class="workspace-title">
+          <input id="workspaceName" class="title-input" value="New Character" />
+          <span id="saveState" class="save-state">Saved locally</span>
+        </div>
+        <div class="workspace-actions">
+          <button class="ghost" id="snapshotBtn">Snapshots</button>
+          <button class="ghost" id="exportBtn">Export</button>
+          <button class="danger-ghost" id="deleteBtn">Delete</button>
+        </div>
+      </div>
+
+      <div class="editor-shell">
+        <aside class="section-nav">
+          <button class="nav-item active" data-tab="image">Image</button>
+          <button class="nav-item" data-tab="identity">Identity</button>
+          <button class="nav-item" data-tab="description">Description</button>
+          <button class="nav-item" data-tab="personality">Personality</button>
+          <button class="nav-item" data-tab="scenario">Scenario</button>
+          <button class="nav-item" data-tab="greeting">First Message</button>
+          <button class="nav-item" data-tab="examples">Examples</button>
+          <button class="nav-item" data-tab="system">System</button>
+          <button class="nav-item" data-tab="appearance">Appearance</button>
+          <button class="nav-item" data-tab="sources">Sources</button>
+          <button class="nav-item" data-tab="lorebook">Lorebook</button>
+          <button class="nav-item" data-tab="creator">Creator</button>
+        </aside>
+
+        <section id="editorContent" class="editor-content"></section>
+        <aside class="ai-panel collapsed" id="aiPanel">
+          <div class="ai-panel-head"><strong>AI Assistant</strong><button id="closeAiBtn">×</button></div>
+          <div class="ai-mode-tabs"><button data-mode="orion" title="Plain chat; no MCP tools">Orion · Chat only</button><button class="active" data-mode="agent" title="Discover and execute connected MCP tools">Agent · MCP tools</button></div><div id="aiModeHelp" class="hint ai-mode-help">MCP Agent is active. It discovers connected MCP tools, executes tool calls, and returns results to the model.</div>
+          <div class="field-grid assistant-gen-controls"><div class="field"><label>Length</label><select id="assistantLength"><option value="compact">Short · up to 600 tokens</option><option value="standard" selected>Standard · up to 1,200 tokens</option><option value="long">Long · up to 2,800 tokens</option><option value="very_long">Very long · up to 5,700 tokens</option></select></div><div class="field"><label>Detail</label><select id="assistantDetail"><option value="basic">Basic · essential details</option><option value="balanced" selected>Balanced · major details</option><option value="high">High · nuanced details</option><option value="exhaustive">Exhaustive · every useful detail</option></select></div></div>
+          <div id="aiMessages" class="ai-messages"></div>
+          <div class="ai-input-wrap"><textarea id="aiInput" placeholder="Ask about this character…"></textarea><button class="primary" id="aiSendBtn">Send</button></div>
+        </aside>
+      </div>
+      <button class="ai-fab" id="aiFab">✦ Ask AI</button>
+    </main>
+  </div>
+
+  <input type="file" id="fileInput" hidden multiple accept=".png,.json" />
+  <input type="file" id="wikiDatasetInput" hidden accept=".json,.jsonl,application/json,application/x-ndjson" />
+
+  <dialog id="modal">
+    <div id="modalBody"></div>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>

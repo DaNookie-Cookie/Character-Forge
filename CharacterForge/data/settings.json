@@ -1,0 +1,30 @@
+{
+  "baseUrl": "http://127.0.0.1:5000/v1",
+  "apiKey": "",
+  "model": "qwen3.6-35b-a3b-uncensored-hauhaucs-aggressive",
+  "aiApiMode": "openai-compatible",
+  "reasoningMode": "off",
+  "maxTokens": 1200,
+  "temperature": 0.35,
+  "adultContentMode": true,
+  "comfyBaseUrl": "http://127.0.0.1:8188",
+  "comfyCheckpoint": "",
+  "comfyWidth": 1024,
+  "comfyHeight": 1024,
+  "comfySteps": 28,
+  "comfyCfg": 7,
+  "comfySampler": "euler",
+  "comfyScheduler": "normal",
+  "comfyNegativePrompt": "low quality, blurry, malformed anatomy, extra digits, watermark, text",
+  "comfyLorasDefault": [],
+  "comfyWorkflowMode": "built-in",
+  "comfyCustomWorkflow": "",
+  "comfyNodeOverrides": [],
+  "mcpServers": [
+    {
+      "name": "Wiki Dataset Builder",
+      "url": "http://127.0.0.1:3211/mcp",
+      "enabled": true
+    }
+  ]
+}
