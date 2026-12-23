@@ -110,11 +110,15 @@ async function startWikiDatasetBuilder() {
   console.warn('[MCP] Install Python 3.10+ and check that port ' + port + ' is available. The built-in Character Forge MCP remains available.');
 }
 
-process.on('exit', () => {
-  if (wikiDatasetChild && wikiDatasetChild.exitCode === null) {
-    try { wikiDatasetChild.kill('SIGTERM'); } catch {}
+function stopWikiDatasetChild() {
+  const child = wikiDatasetChild;
+  wikiDatasetChild = null;
+  if (child && child.exitCode === null) {
+    try { child.kill('SIGTERM'); } catch {}
   }
-});
+}
+
+process.on('exit', stopWikiDatasetChild);
 
 function isPrivateOrLocalHost(hostname) {
   const h = String(hostname || '').toLowerCase().replace(/^\[|\]$/g, '');
@@ -660,6 +664,7 @@ const server = createServer(async (req, res) => {
 await mkdir(join(root, 'data'), { recursive: true });
 await startWikiDatasetBuilder().catch(error => console.warn('[MCP] Companion auto-start failed: ' + (error?.message || error)));
 server.on('error', (error) => {
+  stopWikiDatasetChild();
   if (error?.code === 'EADDRINUSE') {
     console.error(`\nCharacter Forge could not start because TCP port ${port} is already in use.`);
     console.error(`If another Character Forge instance is running, open http://127.0.0.1:${port} in your browser.`);
