@@ -79,11 +79,15 @@ npm start
 
 ## MCP + SillyTavern
 
-The app launches a Streamable HTTP MCP server at:
+The app's built-in Character Forge MCP server is part of the same Node.js process as the web app. It starts automatically when you run `./start.sh` or `npm start`; there is no second Character Forge MCP process to launch. The default endpoint is:
 
 ```text
 http://127.0.0.1:3210/mcp
 ```
+
+When the repository is cloned with both sibling folders present and **Wiki Dataset Builder** is enabled in **Settings → Additional MCP servers**, Character Forge also starts the Python Wiki Dataset Builder HTTP/MCP service automatically on `127.0.0.1:3211`. It shuts down with Character Forge when Character Forge started the child process. Python 3.10+ is required for this companion service. Set `CHARACTER_FORGE_PYTHON` to a different Python executable or `WIKI_DATASET_PORT` to change its port; update the configured MCP URL to match.
+
+The AI Assistant is MCP-only: it connects to the built-in server and is required to execute at least one MCP tool call on every assistant request. Enabled additional MCP servers must connect successfully; an unavailable enabled server produces an error instead of being silently skipped. The model endpoint must support OpenAI-compatible function/tool calling. This cannot force a model that lacks tool-calling support to execute tools; such a model will fail explicitly rather than fall back to plain chat.
 
 A SillyTavern MCP client can connect to it with:
 
@@ -100,7 +104,7 @@ A SillyTavern MCP client can connect to it with:
 }
 ```
 
-The server also provides a stdio entry point for MCP clients that spawn local servers:
+The server also provides an optional stdio entry point for MCP clients that spawn local servers. This is an alternative transport for external clients; it is not needed by the web app's built-in HTTP MCP endpoint:
 
 ```bash
 npm run mcp
