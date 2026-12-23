@@ -1,6 +1,7 @@
 import { createServer } from 'node:http';
-import { readFile, mkdir } from 'node:fs/promises';
-import { extname, join, normalize } from 'node:path';
+import { readFile, mkdir, access } from 'node:fs/promises';
+import { extname, join, normalize, resolve } from 'node:path';
+import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { toNodeHandler } from '@modelcontextprotocol/node';
 import os from 'node:os';
@@ -21,6 +22,103 @@ const lorebookJobs = new Map();
 const wikiPageQueues = new Map();
 const comfyImageJobs = new Map();
 const aiAgentJobs = new Map();
+
+let wikiDatasetChild = null;
+
+async function wikiDatasetBuilderReady(url) {
+  try {
+    const response = await fetch(url, { signal: AbortSignal.timeout(1200), headers: { accept: 'application/json' } });
+    if (!response.ok) return false;
+    const info = await response.json();
+    return info?.server?.name === 'wiki-dataset-categorizer';
+  } catch {
+    return false;
+  }
+}
+
+async function startWikiDatasetBuilder() {
+  const settings = await getSettings();
+  const configured = (Array.isArray(settings.mcpServers) ? settings.mcpServers : []).some(item => {
+    if (!item || item.enabled !== true) return false;
+    try {
+      const url = new URL(String(item.url || '').trim());
+      const hostname = url.hostname.replace(/^\[|\]$/g, '');
+      return ['127.0.0.1', 'localhost', '::1'].includes(hostname)
+        && url.port === String(process.env.WIKI_DATASET_PORT || '3211')
+        && url.pathname.replace(/\/+$/, '') === '/mcp';
+    } catch { return false; }
+  });
+  if (!configured) {
+    console.log('[MCP] Wiki Dataset Builder auto-start skipped (not configured as an enabled local MCP server).');
+    return;
+  }
+
+  const port = Number(process.env.WIKI_DATASET_PORT || 3211);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    console.warn('[MCP] Invalid WIKI_DATASET_PORT value. Wiki Dataset Builder was not started.');
+    return;
+  }
+
+  const builderRoot = resolve(root, '..', 'WikiDatasetBuilder');
+  const script = join(builderRoot, 'wiki_dataset_builder.py');
+  const mcpModule = join(builderRoot, 'dataset_mcp.py');
+  try {
+    await access(script);
+    await access(mcpModule);
+  } catch {
+    console.warn('[MCP] Wiki Dataset Builder files were not found at ' + builderRoot + '. Character Forge built-in MCP remains available at ' + mcpPath + '.');
+    return;
+  }
+
+  const infoUrl = 'http://127.0.0.1:' + port + '/api/mcp-info';
+  if (await wikiDatasetBuilderReady(infoUrl)) {
+    console.log('[MCP] Wiki Dataset Builder is already running at http://127.0.0.1:' + port + '/mcp.');
+    return;
+  }
+
+  const python = process.env.CHARACTER_FORGE_PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
+  let launchError = null;
+  const child = spawn(python, [script], {
+    cwd: builderRoot,
+    env: { ...process.env, WIKI_DATASET_PORT: String(port) },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  wikiDatasetChild = child;
+  child.stdout.on('data', chunk => process.stdout.write('[Wiki Dataset Builder] ' + chunk));
+  child.stderr.on('data', chunk => process.stderr.write('[Wiki Dataset Builder] ' + chunk));
+  child.once('error', error => { launchError = error; });
+  child.once('exit', (code, signal) => {
+    if (wikiDatasetChild === child) wikiDatasetChild = null;
+    if (code !== 0 && code !== null) console.warn('[MCP] Wiki Dataset Builder stopped with exit code ' + code + '.');
+    else if (signal && signal !== 'SIGTERM' && signal !== 'SIGINT') console.warn('[MCP] Wiki Dataset Builder stopped (' + signal + ').');
+  });
+
+  const deadline = Date.now() + 20000;
+  while (Date.now() < deadline) {
+    if (await wikiDatasetBuilderReady(infoUrl)) {
+      console.log('[MCP] Wiki Dataset Builder MCP ready at http://127.0.0.1:' + port + '/mcp.');
+      return;
+    }
+    if (launchError || child.exitCode !== null) break;
+    await new Promise(resolveWait => setTimeout(resolveWait, 250));
+  }
+
+  const detail = launchError?.message || (child.exitCode !== null
+    ? 'Python process exited with code ' + child.exitCode + '.'
+    : 'The service did not become ready within 20 seconds.');
+  console.warn('[MCP] Could not confirm Wiki Dataset Builder startup: ' + detail);
+  console.warn('[MCP] Install Python 3.10+ and check that port ' + port + ' is available. The built-in Character Forge MCP remains available.');
+}
+
+function stopWikiDatasetChild() {
+  const child = wikiDatasetChild;
+  wikiDatasetChild = null;
+  if (child && child.exitCode === null) {
+    try { child.kill('SIGTERM'); } catch {}
+  }
+}
+
+process.on('exit', stopWikiDatasetChild);
 
 function isPrivateOrLocalHost(hostname) {
   const h = String(hostname || '').toLowerCase().replace(/^\[|\]$/g, '');
@@ -564,7 +662,9 @@ const server = createServer(async (req, res) => {
 });
 
 await mkdir(join(root, 'data'), { recursive: true });
+await startWikiDatasetBuilder().catch(error => console.warn('[MCP] Companion auto-start failed: ' + (error?.message || error)));
 server.on('error', (error) => {
+  stopWikiDatasetChild();
   if (error?.code === 'EADDRINUSE') {
     console.error(`\nCharacter Forge could not start because TCP port ${port} is already in use.`);
     console.error(`If another Character Forge instance is running, open http://127.0.0.1:${port} in your browser.`);
@@ -577,6 +677,6 @@ server.on('error', (error) => {
 server.listen(port, '0.0.0.0', () => {
   console.log(`Character Forge → http://127.0.0.1:${port}`);
   console.log(`Character Forge LAN → ${networkAddresses(port).map(ip => `http://${ip}:${port}`).join(', ') || `http://<LAN-IP>:${port}`}`);
-  console.log(`MCP Streamable HTTP → http://127.0.0.1:${port}${mcpPath}`);
+  console.log('Character Forge MCP ready (built into this server) → http://127.0.0.1:' + port + mcpPath);
   console.log(`MCP LAN → ${networkAddresses(port).map(ip => `http://${ip}:${port}${mcpPath}`).join(', ') || `http://<LAN-IP>:${port}${mcpPath}`}`);
 });
