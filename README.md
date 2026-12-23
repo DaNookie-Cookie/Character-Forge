@@ -23,7 +23,7 @@ cd CharacterForge
 ./start.sh
 ```
 
-The start script checks the Node.js version and installs npm dependencies when they are missing. To install dependencies manually instead:
+The start script checks the Node.js version and installs npm dependencies when they are missing. The Character Forge MCP HTTP endpoint is hosted by the same server and starts automatically. When the sibling `WikiDatasetBuilder/` folder is present, Python 3.10+ is installed, and that server is enabled in Settings, the companion Wiki Dataset Builder MCP service starts automatically too. To install dependencies manually instead:
 
 ```bash
 cd CharacterForge
@@ -37,7 +37,7 @@ Open [http://127.0.0.1:3210](http://127.0.0.1:3210). The default port can be cha
 CHARACTER_FORGE_PORT=3212 ./start.sh
 ```
 
-Configure your LM Studio and ComfyUI endpoints in the app's Settings. They are separate services and are not installed by Character Forge.
+Configure your LM Studio and ComfyUI endpoints in the app's Settings. They are separate services and are not installed by Character Forge. The AI Assistant is MCP-only and must successfully call at least one MCP tool on every request. Use a model and OpenAI-compatible endpoint that support function calling; if tool calling is unsupported or an enabled MCP server is unavailable, the assistant reports an error instead of switching to plain chat.
 
 ### Wiki Dataset Builder
 
