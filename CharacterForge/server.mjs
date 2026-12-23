@@ -42,10 +42,10 @@ async function startWikiDatasetBuilder() {
     if (!item || item.enabled !== true) return false;
     try {
       const url = new URL(String(item.url || '').trim());
-      const hostname = url.hostname.replace(/^\\[|\\]$/g, '');
+      const hostname = url.hostname.replace(/^\[|\]$/g, '');
       return ['127.0.0.1', 'localhost', '::1'].includes(hostname)
         && url.port === String(process.env.WIKI_DATASET_PORT || '3211')
-        && url.pathname.replace(/\\/+$/, '') === '/mcp';
+        && url.pathname.replace(/\/+$/, '') === '/mcp';
     } catch { return false; }
   });
   if (!configured) {
@@ -658,6 +658,7 @@ const server = createServer(async (req, res) => {
 });
 
 await mkdir(join(root, 'data'), { recursive: true });
+await startWikiDatasetBuilder().catch(error => console.warn('[MCP] Companion auto-start failed: ' + (error?.message || error)));
 server.on('error', (error) => {
   if (error?.code === 'EADDRINUSE') {
     console.error(`\nCharacter Forge could not start because TCP port ${port} is already in use.`);
@@ -673,5 +674,4 @@ server.listen(port, '0.0.0.0', () => {
   console.log(`Character Forge LAN → ${networkAddresses(port).map(ip => `http://${ip}:${port}`).join(', ') || `http://<LAN-IP>:${port}`}`);
   console.log('Character Forge MCP ready (built into this server) → http://127.0.0.1:' + port + mcpPath);
   console.log(`MCP LAN → ${networkAddresses(port).map(ip => `http://${ip}:${port}${mcpPath}`).join(', ') || `http://<LAN-IP>:${port}${mcpPath}`}`);
-  void startWikiDatasetBuilder().catch(error => console.warn('[MCP] Companion auto-start failed: ' + (error?.message || error)));
 });
